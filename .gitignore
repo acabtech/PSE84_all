@@ -1,3 +1,19 @@
+# ModusToolbox build artifacts
 build/
+libs/
 mtb_shared/
 *.log
+
+# MTB query/cache
+.mtbqueryapi
+.mtbqueryapi.lock
+
+# IDE
+.settings/
+*.launch
+*.cywrk.*
+*.cyprj.*
+
+# OS/editor
+.DS_Store
+Thumbs.db
