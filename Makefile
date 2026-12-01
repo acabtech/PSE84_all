@@ -31,12 +31,10 @@ COMPONENTS=
 
 DEFINES=
 
-# Pull in core-make
-ifeq ($(OS),Windows_NT)
-$(error Windows not supported in this environment)
-endif
-
 # Standard MTB search
 MTB_RECIPE_DIR?=$(search)
+
+# CY_TOOLS_DIR fallback for environments where only CY_TOOLS_PATHS is set
+CY_TOOLS_DIR?=$(firstword $(CY_TOOLS_PATHS))
 
 include $(CY_TOOLS_DIR)/make/application.mk
