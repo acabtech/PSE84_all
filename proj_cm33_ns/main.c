@@ -12,6 +12,7 @@
 #include "cycfg_peripherals.h"
 #include "cycfg_pins.h"
 #include "mtb_hal.h"
+#include "cy_retarget_io.h"
 #include <stdbool.h>
 #include <stdio.h>
 
@@ -47,6 +48,17 @@
 #define SKIP(name, reason) printf("[SKIP] %s: %s\r\n", name, reason)
 #define FAIL(name, err) printf("[FAIL] %s: 0x%08lx\r\n", name, (unsigned long)(err))
 
+/* SCB driver contexts must outlive the enabled peripherals (issue #2). */
+#if defined(CYBSP_I2C_CONTROLLER_ENABLED)
+static cy_stc_scb_i2c_context_t i2c_controller_context;
+#endif
+#if defined(CYBSP_I2C_CAM_CONTROLLER_ENABLED)
+static cy_stc_scb_i2c_context_t i2c_cam_controller_context;
+#endif
+#if defined(CYBSP_SPI_CONTROLLER_ENABLED)
+static cy_stc_scb_spi_context_t spi_controller_context;
+#endif
+
 static void init_leds_buttons(void)
 {
 #if defined(CYBSP_USER_LED)
@@ -79,8 +91,8 @@ static void init_leds_buttons(void)
 static void init_debug_uart(void)
 {
 #if defined(CYBSP_DEBUG_UART_ENABLED)
-    /* Usually initialized by retarget-io; init here if not. */
-    OK("Debug UART (configured in BSP)");
+    /* Retarget-io is initialized in main() before printf output. */
+    OK("Debug UART (retarget-io)");
 #else
     SKIP("Debug UART", "not configured");
 #endif
@@ -90,20 +102,36 @@ static void init_i2c_buses(void)
 {
     bool any = false;
 #if defined(CYBSP_I2C_CONTROLLER_ENABLED)
-    cy_stc_scb_i2c_context_t ctx;
-    if (Cy_SCB_I2C_Init(CYBSP_I2C_CONTROLLER_HW, &CYBSP_I2C_CONTROLLER_config, &ctx) == CY_SCB_I2C_SUCCESS) {
+    {
+        cy_en_scb_i2c_status_t st = Cy_SCB_I2C_Init(CYBSP_I2C_CONTROLLER_HW,
+                                                    &CYBSP_I2C_CONTROLLER_config,
+                                                    &i2c_controller_context);
+        if (st != CY_SCB_I2C_SUCCESS) {
+            FAIL("I2C controller", st);
+            return;
+        }
         Cy_SCB_I2C_Enable(CYBSP_I2C_CONTROLLER_HW);
         any = true;
     }
 #endif
 #if defined(CYBSP_I2C_CAM_CONTROLLER_ENABLED)
-    cy_stc_scb_i2c_context_t ctx2;
-    if (Cy_SCB_I2C_Init(CYBSP_I2C_CAM_CONTROLLER_HW, &CYBSP_I2C_CAM_CONTROLLER_config, &ctx2) == CY_SCB_I2C_SUCCESS) {
+    {
+        cy_en_scb_i2c_status_t st = Cy_SCB_I2C_Init(CYBSP_I2C_CAM_CONTROLLER_HW,
+                                                    &CYBSP_I2C_CAM_CONTROLLER_config,
+                                                    &i2c_cam_controller_context);
+        if (st != CY_SCB_I2C_SUCCESS) {
+            FAIL("I2C camera/display controller", st);
+            return;
+        }
         Cy_SCB_I2C_Enable(CYBSP_I2C_CAM_CONTROLLER_HW);
         any = true;
     }
 #endif
-    if (any) OK("I2C buses (sensors/camera/display)"); else SKIP("I2C buses", "not configured");
+    if (any) {
+        OK("I2C buses (sensors/camera/display)");
+    } else {
+        SKIP("I2C buses", "not configured");
+    }
 }
 
 static void init_i3c(void)
@@ -118,9 +146,13 @@ static void init_i3c(void)
 static void init_spi(void)
 {
 #if defined(CYBSP_SPI_CONTROLLER_ENABLED)
-    cy_stc_scb_spi_context_t ctx;
-    cy_en_scb_spi_status_t st = Cy_SCB_SPI_Init(CYBSP_SPI_CONTROLLER_HW, &CYBSP_SPI_CONTROLLER_config, &ctx);
-    if (st != CY_SCB_SPI_SUCCESS) { FAIL("SPI controller", st); return; }
+    cy_en_scb_spi_status_t st = Cy_SCB_SPI_Init(CYBSP_SPI_CONTROLLER_HW,
+                                                &CYBSP_SPI_CONTROLLER_config,
+                                                &spi_controller_context);
+    if (st != CY_SCB_SPI_SUCCESS) {
+        FAIL("SPI controller", st);
+        return;
+    }
     Cy_SCB_SPI_Enable(CYBSP_SPI_CONTROLLER_HW);
     OK("SPI controller");
 #else
@@ -159,9 +191,18 @@ static void init_ospi_psram(void)
 static void init_sdhc(void)
 {
 #if defined(CYBSP_WIFI_SDIO_ENABLED)
-    cy_en_sd_host_status_t st = Cy_SD_Host_Enable(CYBSP_WIFI_SDIO_HW);
-    if (st != CY_SD_HOST_SUCCESS) { FAIL("SDHC/WiFi SDIO", st); return; }
-    Cy_SD_Host_Init(CYBSP_WIFI_SDIO_HW, &CYBSP_WIFI_SDIO_config, &CYBSP_WIFI_SDIO_context);
+    cy_en_sd_host_status_t st = Cy_SD_Host_Init(CYBSP_WIFI_SDIO_HW,
+                                                &CYBSP_WIFI_SDIO_config,
+                                                &CYBSP_WIFI_SDIO_context);
+    if (st != CY_SD_HOST_SUCCESS) {
+        FAIL("SDHC/WiFi SDIO", st);
+        return;
+    }
+    st = Cy_SD_Host_Enable(CYBSP_WIFI_SDIO_HW);
+    if (st != CY_SD_HOST_SUCCESS) {
+        FAIL("SDHC/WiFi SDIO", st);
+        return;
+    }
     OK("SDHC/WiFi SDIO");
 #else
     SKIP("SDHC/WiFi SDIO", "not configured");
@@ -250,25 +291,40 @@ static void init_wifi_bt(void)
 #endif
 }
 
-static void init_timers_pwm_rtc(void)
+static void init_timers_pwm(void)
 {
     bool any = false;
-#if defined(CYBSP_RTC_ENABLED)
-    any = true;
-#endif
 #if defined(CYBSP_GENERAL_PURPOSE_TIMER_ENABLED)
-    (void)Cy_TCPWM_Counter_Init(CYBSP_GENERAL_PURPOSE_TIMER_HW,
-                                 CYBSP_GENERAL_PURPOSE_TIMER_NUM,
-                                 &CYBSP_GENERAL_PURPOSE_TIMER_config);
-    Cy_TCPWM_Counter_Enable(CYBSP_GENERAL_PURPOSE_TIMER_HW, CYBSP_GENERAL_PURPOSE_TIMER_NUM);
-    any = true;
+    {
+        cy_en_tcpwm_status_t st = Cy_TCPWM_Counter_Init(CYBSP_GENERAL_PURPOSE_TIMER_HW,
+                                                        CYBSP_GENERAL_PURPOSE_TIMER_NUM,
+                                                        &CYBSP_GENERAL_PURPOSE_TIMER_config);
+        if (st != CY_TCPWM_SUCCESS) {
+            FAIL("General purpose timer", st);
+            return;
+        }
+        Cy_TCPWM_Counter_Enable(CYBSP_GENERAL_PURPOSE_TIMER_HW, CYBSP_GENERAL_PURPOSE_TIMER_NUM);
+        any = true;
+    }
 #endif
 #if defined(CYBSP_PWM_LED_CTRL_ENABLED)
-    (void)Cy_TCPWM_PWM_Init(CYBSP_PWM_LED_CTRL_HW, CYBSP_PWM_LED_CTRL_NUM, &CYBSP_PWM_LED_CTRL_config);
-    Cy_TCPWM_PWM_Enable(CYBSP_PWM_LED_CTRL_HW, CYBSP_PWM_LED_CTRL_NUM);
-    any = true;
+    {
+        cy_en_tcpwm_status_t st = Cy_TCPWM_PWM_Init(CYBSP_PWM_LED_CTRL_HW,
+                                                    CYBSP_PWM_LED_CTRL_NUM,
+                                                    &CYBSP_PWM_LED_CTRL_config);
+        if (st != CY_TCPWM_SUCCESS) {
+            FAIL("PWM LED control", st);
+            return;
+        }
+        Cy_TCPWM_PWM_Enable(CYBSP_PWM_LED_CTRL_HW, CYBSP_PWM_LED_CTRL_NUM);
+        any = true;
+    }
 #endif
-    if (any) OK("RTC/timers/PWM"); else SKIP("RTC/timers/PWM", "not configured");
+    if (any) {
+        OK("Timers/PWM");
+    } else {
+        SKIP("Timers/PWM", "not configured");
+    }
 }
 
 int main(void)
@@ -279,6 +335,12 @@ int main(void)
         for (;;) { }
     }
     __enable_irq();
+
+    result = cy_retarget_io_init(CYBSP_DEBUG_UART_TX, CYBSP_DEBUG_UART_RX, CY_RETARGET_IO_BAUDRATE);
+    if (result != CY_RSLT_SUCCESS) {
+        CY_ASSERT(0);
+        for (;;) { }
+    }
 
     printf("\r\n=== PSE84_all: KIT_PSE84_AI board components bring-up ===\r\n");
 
@@ -297,7 +359,7 @@ int main(void)
     init_radar_imu_mag_gpio();
     init_camera_display_interfaces();
     init_wifi_bt();
-    init_timers_pwm_rtc();
+    init_timers_pwm();
 
     printf("=== Board component initialization complete ===\r\n");
 
