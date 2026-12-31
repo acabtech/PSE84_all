@@ -199,6 +199,7 @@ SECTIONS
         KEEP(*(.cy_itcm))
         KEEP(*(.cy_sram_code))
         KEEP(*(.cy_ramfunc))
+        KEEP(*(.text.cy_os_common))
         *cy_syslib_ext.*(.text*)
         *cy_syslib.*(.text*)
         *cy_smif.*(.text*)

@@ -86,19 +86,27 @@ void Cy_RuntimeInit(void);
 extern void _start(void);
 extern unsigned int __stack;
 extern uint32_t __stack_limit;
+#define __INITIAL_SP __stack
+#define __STACK_LIMIT __stack_limit
 ExecFuncPtrRw __ns_vector_table_rw[VECTORTABLE_SIZE]   __attribute__( ( section(".ram_vectors"))) __attribute__((aligned(VECTORTABLE_ALIGN)));
 #elif defined(__ARMCC_VERSION)
 extern unsigned int Image$$ARM_LIB_STACK$$ZI$$Limit;
 extern unsigned int Image$$ARM_LIB_STACK$$ZI$$Base;
+#define __INITIAL_SP Image$$ARM_LIB_STACK$$ZI$$Limit
+#define __STACK_LIMIT Image$$ARM_LIB_STACK$$ZI$$Base
 extern void __main(void);
 ExecFuncPtrRw __ns_vector_table_rw[VECTORTABLE_SIZE] __attribute__( ( section(".bss.noinit.RESET_RAM"))) __attribute__((aligned(VECTORTABLE_ALIGN)));
 #elif defined (__GNUC__)
 extern unsigned int __StackTop;
 extern uint32_t __StackLimit;
+#define __INITIAL_SP __StackTop
+#define __STACK_LIMIT __StackLimit
 ExecFuncPtrRw __ns_vector_table_rw[VECTORTABLE_SIZE]   __attribute__( ( section(".ram_vectors"))) __attribute__((aligned(VECTORTABLE_ALIGN)));
 #elif defined (__ICCARM__)
 extern unsigned int CSTACK$$Limit;                      /* for (default) One Region model */
 extern unsigned int CSTACK$$Base;
+#define __INITIAL_SP CSTACK$$Limit
+#define __STACK_LIMIT CSTACK$$Base
 extern void  __cmain();
 // IAR (and C-SPY debugger) expect that the vector table is defined as __vector_table, so alias the definition upon compilation.
 // If the alias is not done, IAR includes its own default __vector_table definition in the compilation.

@@ -78,6 +78,8 @@ INCLUDE cymem_gnu_CM33_0_S.ld
  *   __StackLimit
  *   __StackTop
  *   __stack
+ *   __INITIAL_SP
+ *   __STACK_LIMIT
  */
 
 /* Device definitions */
@@ -337,6 +339,8 @@ SECTIONS
     __StackTop = ORIGIN(m33s_data_S) + LENGTH(m33s_data_S);
     __StackLimit = __StackTop - __StackSize;
     PROVIDE(__stack = __StackTop);
+    PROVIDE(__INITIAL_SP = __StackTop);
+    PROVIDE(__STACK_LIMIT = __StackLimit);
 
     /* Check if data + stack exceeds RAM limit still allows for Heap to be placed */
     ASSERT(
