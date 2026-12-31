@@ -78,6 +78,8 @@ INCLUDE cymem_gnu_CM33_0_S.ld
  *   __heap_end
  *   __stack_limit
  *   __stack
+ *   __INITIAL_SP
+ *   __STACK_LIMIT
  */
 
 /* Device definitions */
@@ -406,6 +408,8 @@ SECTIONS
 
     __stack = ORIGIN(m33s_data_S) + LENGTH(m33s_data_S);
     __stack_limit = __stack - __stack_size;
+    PROVIDE(__INITIAL_SP = __stack);
+    PROVIDE(__STACK_LIMIT = __stack_limit);
 
     /* Check if data + stack still allows for Heap to be placed */
     ASSERT(

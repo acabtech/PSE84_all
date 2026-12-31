@@ -74,7 +74,7 @@ LR_XIP_PORT0 (CYMEM_CM33_0_S_bootloader_nvm_sel_S_START + MCUBOOT_HEADER_SIZE) (
 {
   /* The execution region is designated for the main secure (S) application code for the Cortex-M33 */
   /* Performance-sensitive or critical functions that need to be executed in sram are manually excluded */
-  app_code_main (CYMEM_CM33_0_S_bootloader_nvm_sel_S_START + MCUBOOT_HEADER_SIZE) ALIGN VECTORS_ALIGNMENT (CYMEM_CM33_0_S_bootloader_nvm_SIZE - MCUBOOT_HEADER_SIZE)
+  app_code_main (CYMEM_CM33_0_S_bootloader_nvm_sel_S_START + MCUBOOT_HEADER_SIZE) ALIGN VECTORS_ALIGNMENT (CYMEM_CM33_0_S_bootloader_nvm_SIZE - MCUBOOT_HEADER_SIZE - SIGNATURE_TRAIL_SIZE)
   {
     *.* (RESET, +First)
     *(InRoot$$Sections)
