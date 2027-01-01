@@ -765,7 +765,7 @@ void Cy_SysCM33Enable(uint32_t vectorTableOffset, uint32_t waitus)
 * \warning Do not call the function while the Cortex-M33 is executing because
 * such a call may corrupt/abort a pending bus-transaction by the CPU and cause
 * unexpected behavior in the system including a deadlock. Call the function
-* while the Cortex-M55 core is in the Sleep or Deep Sleep low-power mode. Use
+* while the Cortex-M33 core is in the Sleep or Deep Sleep low-power mode. Use
 * the Power Management (syspm) API to put the CPU into the
 * low-power modes. Use the Cy_SysPm_ReadStatus() to get a status of the CPU.
 *
