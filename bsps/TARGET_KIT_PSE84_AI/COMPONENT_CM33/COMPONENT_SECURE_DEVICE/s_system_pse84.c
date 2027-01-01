@@ -81,7 +81,7 @@ uint32_t cy_delayFreqMhz  = (uint8_t)((CY_CLK_SYSTEM_FREQ_HZ_DEFAULT + CY_DELAY_
 #define CY_ROOT_PATH_SRC_DSI_MUX            (4UL)
 #define CY_ROOT_PATH_SRC_DSI_MUX_HVILO      (16UL)
 #define CY_ROOT_PATH_SRC_DSI_MUX_WCO        (17UL)
-#if defined(SRSS_ALTHF_PRESENT) && (SRSS_ALTLF_PRESENT == 1U)
+#if (SRSS_ALTLF_PRESENT == 1U)
     #define CY_ROOT_PATH_SRC_DSI_MUX_ALTLF  (18UL)
 #endif /* (SRSS_ALTLF_PRESENT == 1U) */
 #if (SRSS_PILO_PRESENT == 1U)
